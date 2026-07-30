@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinPulse AI — Real-Time Stock Market Dashboard</title>
+    <meta name="description" content="FinPulse AI: A live stock market dashboard powered by Yahoo Finance and Groq LLaMA AI. Track AAPL, TSLA, NVDA, and more with interactive charts and AI-powered market analysis.">
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+    <!-- Ambient Glow Orbs -->
+    <div class="glow-orb orb-green"></div>
+    <div class="glow-orb orb-blue"></div>
+    <div class="glow-orb orb-gold"></div>
+
+    <!-- ===================== MAIN APP SHELL ===================== -->
+    <div class="app-shell">
+
+        <!-- ===== SIDEBAR ===== -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-wrap">
+                    <div class="logo-box">
+                        <i class="fa-solid fa-chart-line"></i>
+                    </div>
+                    <div class="logo-text">
+                        <h1>FinPulse AI</h1>
+                        <div class="status-badge">
+                            <span class="pulse-dot"></span>
+                            <span id="market-status-text">Markets Loading…</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar-section-label">
+                <i class="fa-solid fa-eye"></i> Watchlist
+                <span class="refresh-badge" id="refresh-countdown">30s</span>
+            </div>
+
+            <div class="watchlist" id="watchlist-container">
+                <!-- Ticker cards injected by JS -->
+                <div class="ticker-skeleton"></div>
+                <div class="ticker-skeleton"></div>
+                <div class="ticker-skeleton"></div>
+                <div class="ticker-skeleton"></div>
+                <div class="ticker-skeleton"></div>
+                <div class="ticker-skeleton"></div>
+                <div class="ticker-skeleton"></div>
+                <div class="ticker-skeleton"></div>
+            </div>
+
+            <div class="sidebar-section-label" style="margin-top: 12px;">
+                <i class="fa-solid fa-bolt-lightning"></i> Top Movers
+            </div>
+            <div class="movers-wrap" id="movers-container">
+                <div class="mover-sub-label gain">▲ Gainers</div>
+                <div id="gainers-list" class="mover-list"></div>
+                <div class="mover-sub-label lose">▼ Losers</div>
+                <div id="losers-list" class="mover-list"></div>
+            </div>
+
+            <div class="sidebar-footer">
+                <button id="stats-btn" class="icon-btn sidebar-btn" title="System Info">
+                    <i class="fa-solid fa-circle-info"></i> System Info
+                </button>
+            </div>
+        </aside>
+
+        <!-- ===== MAIN CONTENT ===== -->
+        <div class="main-content">
+
+            <!-- Top Bar -->
+            <header class="topbar">
+                <div class="topbar-left">
+                    <div class="search-wrap">
+                        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                        <input type="text" id="ticker-search" class="search-input" placeholder="Search ticker (e.g. AAPL, TSLA)..." autocomplete="off">
+                        <button id="search-btn" class="search-go-btn">Go</button>
+                    </div>
+                </div>
+                <div class="topbar-right">
+                    <div class="live-clock" id="live-clock"></div>
+                    <button id="clear-btn" class="icon-btn" title="Clear AI Chat">
+                        <i class="fa-solid fa-broom"></i>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Stock Detail Panel -->
+            <section class="stock-detail" id="stock-detail">
+                <!-- Populated by JS after selecting a ticker -->
+                <div class="detail-placeholder">
+                    <i class="fa-solid fa-chart-area"></i>
+                    <p>Select a stock from the watchlist or search for a ticker to see details</p>
+                </div>
+            </section>
+
+            <!-- Period Selector + Chart -->
+            <section class="chart-section" id="chart-section" style="display:none;">
+                <div class="chart-header">
+                    <span class="chart-title" id="chart-label">Price Chart</span>
+                    <div class="period-tabs" id="period-tabs">
+                        <button class="period-btn" data-period="1d">1D</button>
+                        <button class="period-btn active" data-period="1mo">1M</button>
+                        <button class="period-btn" data-period="3mo">3M</button>
+                        <button class="period-btn" data-period="6mo">6M</button>
+                        <button class="period-btn" data-period="1y">1Y</button>
+                        <button class="period-btn" data-period="5y">5Y</button>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="price-chart"></canvas>
+                </div>
+            </section>
+
+            <!-- AI Analyst Chat -->
+            <section class="analyst-section">
+                <div class="analyst-header">
+                    <div class="analyst-title-wrap">
+                        <div class="analyst-icon"><i class="fa-solid fa-robot"></i></div>
+                        <div>
+                            <div class="analyst-title">AI Market Analyst</div>
+                            <div class="analyst-sub">Powered by Groq LLaMA-3.3-70B · Live Data Context</div>
+                        </div>
+                    </div>
+                    <div class="quick-chips" id="quick-chips">
+                        <span class="chips-label"><i class="fa-solid fa-bolt"></i> Quick:</span>
+                        <button class="chip" data-query="Analyze AAPL stock performance and outlook">📱 Analyze AAPL</button>
+                        <button class="chip" data-query="Compare TSLA vs NVDA — which has better momentum?">⚡ TSLA vs NVDA</button>
+                        <button class="chip" data-query="What are the key risks for MSFT right now?">⚠️ MSFT Risks</button>
+                        <button class="chip" data-query="Is NVDA overvalued at current P/E?">💎 NVDA Valuation</button>
+                        <button class="chip" data-query="What sectors are outperforming the market today?">🔥 Hot Sectors</button>
+                    </div>
+                </div>
+
+                <div class="chat-window" id="chat-window">
+                    <div class="message bot">
+                        <div class="avatar bot-avatar"><i class="fa-solid fa-robot"></i></div>
+                        <div class="content-wrap">
+                            <div class="bubble">
+                                <p>Hello, Trader! I'm your <strong>FinPulse AI Analyst</strong> — I have live access to real-time market data. Ask me to analyze any stock, compare tickers, explain market trends, or assess valuations.</p>
+                            </div>
+                            <div class="msg-meta">
+                                <span class="timestamp">Just now</span>
+                                <span class="badge-ai"><i class="fa-solid fa-brain"></i> LLaMA-3.3-70B</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chat-input-area">
+                    <div class="input-wrap">
+                        <textarea id="chat-input" placeholder="Ask about any stock, sector, or market trend… (Enter to send)" rows="1"></textarea>
+                    </div>
+                    <button id="send-btn" class="send-btn icon-btn" title="Send">
+                        <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- System Stats Modal -->
+    <div id="stats-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fa-solid fa-server"></i> System Info</h2>
+                <button id="close-modal" class="close-btn">&times;</button>
+            </div>
+            <div class="modal-body" id="modal-body">
+                <div class="stat-card">
+                    <i class="fa-brands fa-yahoo stat-icon"></i>
+                    <div><span class="stat-val">Yahoo Finance</span><span class="stat-lbl">Data Source</span></div>
+                </div>
+                <div class="stat-card">
+                    <i class="fa-solid fa-eye stat-icon"></i>
+                    <div><span class="stat-val" id="stat-tickers">8</span><span class="stat-lbl">Watchlist Tickers</span></div>
+                </div>
+                <div class="stat-card">
+                    <i class="fa-solid fa-brain stat-icon"></i>
+                    <div><span class="stat-val" id="stat-model">LLaMA-3.3-70B</span><span class="stat-lbl">AI Model</span></div>
+                </div>
+                <div class="stat-card">
+                    <i class="fa-solid fa-rotate stat-icon"></i>
+                    <div><span class="stat-val">30s</span><span class="stat-lbl">Refresh Interval</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast hidden"></div>
+
+    <script src="config.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
